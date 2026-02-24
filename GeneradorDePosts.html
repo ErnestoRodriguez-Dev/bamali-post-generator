@@ -1,0 +1,482 @@
+<!DOCTYPE html>
+<html lang="es">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Generador de Post - BAMALI</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link
+        href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Montserrat:wght@400;500;600;700;800;900&display=swap"
+        rel="stylesheet">
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+    <style>
+        :root {
+            /* Colores extraídos de la imagen */
+            --bg-color-center: #1a3c5a;
+            --bg-color-edge: #0c1c2e;
+            --text-yellow: #f5b935;
+            --text-white: #ffffff;
+        }
+
+        body {
+            font-family: 'Montserrat', sans-serif;
+            margin: 0;
+            padding: 20px;
+            background-color: #f0f2f5;
+            display: flex;
+            gap: 40px;
+            justify-content: center;
+            align-items: flex-start;
+            min-height: 100vh;
+        }
+
+        .controls {
+            background: white;
+            padding: 24px;
+            border-radius: 12px;
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
+            width: 350px;
+            display: flex;
+            flex-direction: column;
+            gap: 16px;
+        }
+
+        .controls h2 {
+            margin-top: 0;
+            font-size: 1.2rem;
+            color: #333;
+        }
+
+        .control-group {
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+        }
+
+        label {
+            font-weight: 600;
+            font-size: 0.9rem;
+            color: #555;
+        }
+
+        textarea,
+        input[type="file"],
+        input[type="range"] {
+            padding: 10px;
+            border: 1px solid #ccc;
+            border-radius: 6px;
+            font-family: inherit;
+        }
+
+        textarea {
+            resize: vertical;
+            min-height: 80px;
+        }
+
+        button {
+            background-color: #1a4a75;
+            color: white;
+            border: none;
+            padding: 12px;
+            border-radius: 6px;
+            cursor: pointer;
+            font-weight: bold;
+            font-size: 1rem;
+            transition: background 0.2s;
+            margin-top: 10px;
+        }
+
+        button:hover {
+            background-color: #123454;
+        }
+
+        /* Contenedor que recorta la escala para que encaje en pantalla */
+        .preview-wrapper {
+            width: 650px;
+            height: 650px;
+            overflow: hidden;
+            border-radius: 12px;
+            border: 1px solid #ccc;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.15);
+            background: #fff;
+            position: sticky;
+            /* Hace que se quede fijo al hacer scroll */
+            top: 20px;
+        }
+
+        .preview-container {
+            position: relative;
+            width: 1080px;
+            height: 1080px;
+            transform-origin: top left;
+            transform: scale(0.6018);
+            /* 650 / 1080 */
+            background: radial-gradient(circle at 60% 40%, var(--bg-color-center) 0%, var(--bg-color-edge) 100%);
+            overflow: hidden;
+        }
+
+        /* Contenido del Post a 1080x1080 exactos */
+        .post {
+            width: 100%;
+            height: 100%;
+            position: relative;
+            box-sizing: border-box;
+            padding: 100px;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+        }
+
+        /* Render de la imagen de la persona */
+        .person-image {
+            position: absolute;
+            bottom: 0;
+            right: -50px;
+            height: 95%;
+            /* Ajustable vía controles */
+            z-index: 5;
+            pointer-events: none;
+            object-fit: contain;
+        }
+
+        /* Degradado para disimular corte de la imagen */
+        .gradient-overlay {
+            position: absolute;
+            bottom: 0;
+            left: 0;
+            width: 100%;
+            height: 35%;
+            background: linear-gradient(to top, var(--bg-color-edge) 0%, rgba(12, 28, 46, 0.8) 20%, transparent 100%);
+            z-index: 6;
+            /* Encima de foto, debajo de textos */
+            pointer-events: none;
+        }
+
+        /* Logo en Formato Imagen */
+        .logo-image-container {
+            position: absolute;
+            top: 60px;
+            left: 80px;
+            z-index: 10;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            width: fit-content;
+        }
+
+        .logo-img {
+            max-width: 300px;
+            /* Tamaño base sugerido */
+            height: auto;
+            transform-origin: top left;
+            transform: scale(0.65);
+            /* Escala de inicio */
+        }
+
+        .logo-subtitle {
+            margin-top: 5px;
+            font-size: 24px;
+            letter-spacing: 5px;
+            line-height: 1.2;
+            color: #fff;
+            font-weight: 600;
+            text-align: center;
+        }
+
+        /* Textos */
+        .text-content {
+            width: 580px;
+            /* Tamaño estático para que las líneas rompan en el mismo lugar */
+            z-index: 10;
+            position: relative;
+            top: 30px;
+            left: -20px;
+        }
+
+        .text-white {
+            font-family: 'Montserrat', sans-serif;
+            font-weight: 800;
+            color: var(--text-white);
+            font-size: 65px;
+            line-height: 1.15;
+            margin-bottom: 25px;
+            letter-spacing: -1px;
+            text-shadow: 0px 4px 15px rgba(0, 0, 0, 0.5);
+            position: relative;
+            left: 0px;
+            top: 0px;
+            display: inline-block;
+            width: max-content;
+            max-width: 580px;
+            transform-origin: top left;
+            /* Escalar desde la esquina izquierda */
+            transform: scale(1);
+        }
+
+        .text-yellow {
+            font-family: 'Inter', sans-serif;
+            font-weight: 600;
+            color: var(--text-yellow);
+            font-size: 42px;
+            line-height: 1.25;
+            letter-spacing: -0.5px;
+            text-shadow: 0px 4px 10px rgba(0, 0, 0, 0.4);
+            position: relative;
+            left: 0px;
+            top: 0px;
+            display: inline-block;
+            width: max-content;
+            max-width: 400px;
+            transform-origin: top left;
+            /* Escalar desde la izquierda */
+            transform: scale(1);
+        }
+
+        .emoji {
+            font-family: Arial, sans-serif;
+            /* Prevención para emojis */
+        }
+    </style>
+</head>
+
+<body>
+
+    <div class="controls">
+        <h2>🛠️ Opciones del Post</h2>
+
+        <div class="control-group">
+            <label>Texto Blanco (Pregunta)</label>
+            <textarea id="input-white">¿POR QUÉ SER UN "ABOGADO DE HIERRO" TE ESTÁ COSTANDO DINERO?</textarea>
+            <div style="display: flex; gap: 10px; align-items: center; margin-top: 5px;">
+                <label style="font-size: 0.8rem; margin: 0; min-width: 50px;">Tamaño</label>
+                <input type="range" id="size-white" min="0.3" max="1.5" step="0.05" value="1" style="flex: 1;">
+            </div>
+            <div style="display: flex; gap: 10px; align-items: center;">
+                <label style="font-size: 0.8rem; margin: 0; min-width: 50px;">Pos X</label>
+                <input type="range" id="x-white" min="-200" max="200" value="0" style="flex: 1;">
+            </div>
+            <div style="display: flex; gap: 10px; align-items: center;">
+                <label style="font-size: 0.8rem; margin: 0; min-width: 50px;">Pos Y</label>
+                <input type="range" id="y-white" min="-200" max="200" value="0" style="flex: 1;">
+            </div>
+        </div>
+
+        <div class="control-group">
+            <label>Texto Amarillo (Afirmación)</label>
+            <textarea id="input-yellow">La empatía es tu mejor arma de negociación estratégica. 🤝</textarea>
+            <div style="display: flex; gap: 10px; align-items: center; margin-top: 5px;">
+                <label style="font-size: 0.8rem; margin: 0; min-width: 50px;">Tamaño</label>
+                <input type="range" id="size-yellow" min="0.3" max="1.5" step="0.05" value="1" style="flex: 1;">
+            </div>
+            <div style="display: flex; gap: 10px; align-items: center;">
+                <label style="font-size: 0.8rem; margin: 0; min-width: 50px;">Pos X</label>
+                <input type="range" id="x-yellow" min="-200" max="200" value="0" style="flex: 1;">
+            </div>
+            <div style="display: flex; gap: 10px; align-items: center;">
+                <label style="font-size: 0.8rem; margin: 0; min-width: 50px;">Pos Y</label>
+                <input type="range" id="y-yellow" min="-200" max="200" value="0" style="flex: 1;">
+            </div>
+        </div>
+
+        <div class="control-group">
+            <label>Subir Imagen de la Persona</label>
+            <span style="font-size: 0.8rem; color: #666;">(Usar foto PNG sin fondo)</span>
+            <input type="file" id="input-image" accept="image/*">
+        </div>
+
+        <div class="control-group">
+            <label>Subir Logo Bamali (Obligatorio)</label>
+            <span style="font-size: 0.8rem; color: #666;">(Usar el logo oficial con transparencia en fondo PNG)</span>
+            <input type="file" id="input-logo" accept="image/*">
+            <div style="display: flex; gap: 10px; align-items: center; margin-top: 10px;">
+                <label style="font-size: 0.8rem; margin: 0; min-width: 50px;">Tamaño</label>
+                <input type="range" id="size-logo" min="0.3" max="1.5" step="0.05" value="0.65" style="flex: 1;">
+            </div>
+            <div style="display: flex; gap: 10px; align-items: center;">
+                <label style="font-size: 0.8rem; margin: 0; min-width: 50px;">Pos X</label>
+                <input type="range" id="x-logo" min="-200" max="400" value="0" style="flex: 1;">
+            </div>
+            <div style="display: flex; gap: 10px; align-items: center;">
+                <label style="font-size: 0.8rem; margin: 0; min-width: 50px;">Pos Y</label>
+                <input type="range" id="y-logo" min="-100" max="400" value="0" style="flex: 1;">
+            </div>
+        </div>
+
+        <div class="control-group" style="flex-direction: row; gap: 15px; margin-top: 10px;">
+            <div style="flex:1">
+                <label>Tamaño</label>
+                <input type="range" id="input-scale" min="50" max="150" value="95" style="width: 100%">
+            </div>
+            <div style="flex:1">
+                <label>Posición X</label>
+                <input type="range" id="input-x" min="-400" max="400" value="-50" style="width: 100%">
+            </div>
+            <div style="flex:1">
+                <label>Posición Y</label>
+                <input type="range" id="input-y" min="-300" max="300" value="0" style="width: 100%">
+            </div>
+        </div>
+
+        <button onclick="descargarImagen()">📥 Descargar Post (1080x1080)</button>
+
+        <div
+            style="margin-top: 15px; padding: 12px; background: #eef2f5; border-radius: 8px; font-size: 0.85rem; color: #444; border: 1px dashed #b0c4de;">
+            <strong>💡 Sugerencia Pro (Vestimenta Elegante):</strong><br>
+            Para cambiarle la ropa a la persona, descarga primero la imagen final aquí. Luego, ábrela en herramientas de
+            IA gratuitas como <b>Canva (Magic Edit)</b> o <b>Photoroom</b>, pinta sobre la ropa y escribe <i>"traje
+                sastre elegante para abogada"</i>. ¡Así conservarás el diseño original intacto!
+        </div>
+    </div>
+
+    <!-- Contenedor del renderizado -->
+    <div class="preview-wrapper">
+        <div class="preview-container" id="post-capture" style="background-color: #0e2439;">
+            <div class="post">
+
+                <!-- Logo -->
+                <div class="logo-image-container" id="display-logo-container">
+                    <!-- Mostramos un recuadro de aviso si no hay logo -->
+                    <div id="logo-placeholder"
+                        style="border: 2px dashed rgba(255,255,255,0.4); padding: 10px; color: rgba(255,255,255,0.7); font-size: 14px; text-align: center;">
+                        Sube tu Logo<br>Png aquí</div>
+                    <img src="" alt="Logo Oficial Bamali" class="logo-img" id="display-logo" style="display: none;">
+                </div>
+
+                <!-- Textos -->
+                <div class="text-content">
+                    <div class="text-white" id="display-white">¿POR QUÉ SER UN "ABOGADO DE HIERRO" TE ESTÁ COSTANDO
+                        DINERO?</div>
+                    <div class="text-yellow" id="display-yellow">La empatía es tu mejor arma de negociación estratégica.
+                        <span class="emoji">🤝</span>
+                    </div>
+                </div>
+
+                <!-- Imagen Placeholder / Dinámica -->
+                <img src="" alt="" class="person-image" id="display-image" style="display: none;">
+
+                <!-- Sombra para fundir la imagen con el fondo -->
+                <div class="gradient-overlay"></div>
+
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // Sincronización de textos
+        document.getElementById('input-white').addEventListener('input', function (e) {
+            document.getElementById('display-white').innerHTML = e.target.value.replace(/\n/g, '<br>');
+        });
+
+        document.getElementById('input-yellow').addEventListener('input', function (e) {
+            // Manejar un emoji si lo hay, aunque HTML regular lo renderiza bien.
+            document.getElementById('display-yellow').innerHTML = e.target.value.replace(/\n/g, '<br>');
+        });
+
+        // Controles de tamaño y posición de texto BLANCO
+        document.getElementById('size-white').addEventListener('input', function (e) {
+            document.getElementById('display-white').style.transform = `scale(${e.target.value})`;
+        });
+        document.getElementById('x-white').addEventListener('input', function (e) {
+            document.getElementById('display-white').style.left = e.target.value + 'px';
+        });
+        document.getElementById('y-white').addEventListener('input', function (e) {
+            document.getElementById('display-white').style.top = e.target.value + 'px';
+        });
+
+        // Controles de tamaño y posición de texto AMARILLO
+        document.getElementById('size-yellow').addEventListener('input', function (e) {
+            document.getElementById('display-yellow').style.transform = `scale(${e.target.value})`;
+        });
+        document.getElementById('x-yellow').addEventListener('input', function (e) {
+            document.getElementById('display-yellow').style.left = e.target.value + 'px';
+        });
+        document.getElementById('y-yellow').addEventListener('input', function (e) {
+            document.getElementById('display-yellow').style.top = e.target.value + 'px';
+        });
+
+        // Controles de tamaño y posición del LOGOTIPO
+        document.getElementById('size-logo').addEventListener('input', function (e) {
+            document.getElementById('display-logo').style.transform = `scale(${e.target.value})`;
+        });
+        document.getElementById('x-logo').addEventListener('input', function (e) {
+            document.getElementById('display-logo-container').style.marginLeft = e.target.value + 'px';
+        });
+        document.getElementById('y-logo').addEventListener('input', function (e) {
+            document.getElementById('display-logo-container').style.marginTop = e.target.value + 'px';
+        });
+
+        // Carga de imagen del LOGO OFICIAL
+        document.getElementById('input-logo').addEventListener('change', function (e) {
+            const file = e.target.files[0];
+            if (file) {
+                const reader = new FileReader();
+                reader.onload = function (event) {
+                    const img = document.getElementById('display-logo');
+                    img.src = event.target.result;
+                    img.style.display = 'block';
+                    document.getElementById('logo-placeholder').style.display = 'none'; // ocultamos la guía
+                }
+                reader.readAsDataURL(file);
+            }
+        });
+
+        // Carga de imagen para la persona
+        document.getElementById('input-image').addEventListener('change', function (e) {
+            const file = e.target.files[0];
+            if (file) {
+                const reader = new FileReader();
+                reader.onload = function (event) {
+                    const img = document.getElementById('display-image');
+                    img.src = event.target.result;
+                    img.style.display = 'block';
+                }
+                reader.readAsDataURL(file);
+            }
+        });
+
+        // Controles de tamaño y posición de imagen
+        document.getElementById('input-scale').addEventListener('input', function (e) {
+            document.getElementById('display-image').style.height = e.target.value + '%';
+        });
+
+        document.getElementById('input-x').addEventListener('input', function (e) {
+            document.getElementById('display-image').style.right = e.target.value + 'px';
+        });
+
+        document.getElementById('input-y').addEventListener('input', function (e) {
+            document.getElementById('display-image').style.bottom = e.target.value + 'px';
+        });
+
+        // Función para renderizar y descargar a 1080x1080 reales
+        function descargarImagen() {
+            // Para asegurar la captura correcta, forzamos temporalmente la vista a top
+            window.scrollTo(0, 0);
+            const captureDiv = document.getElementById('post-capture');
+
+            // Quitamos el scale para que tome la resolución natural (1080x1080)
+            const originalTransform = captureDiv.style.transform;
+            captureDiv.style.transform = 'none';
+
+            // Damos un pequeño delay visual o directo
+            html2canvas(captureDiv, {
+                scale: 1, // Tamaño 1:1 de los 1080px definidos
+                useCORS: true,
+                backgroundColor: '#0c1c2e', // Color sólido de base por si falla el gradiente
+                allowTaint: true
+            }).then(canvas => {
+                // Restauramos el scale del preview
+                captureDiv.style.transform = originalTransform;
+
+                // Crear enlace de descarga
+                const link = document.createElement('a');
+                link.download = 'post_bamali_facebook_ig.png';
+                link.href = canvas.toDataURL('image/png', 1.0);
+                link.click();
+            });
+        }
+    </script>
+</body>
+
+</html>
